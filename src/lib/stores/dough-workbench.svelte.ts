@@ -75,6 +75,18 @@ export function readyAtFromClock(hhmm: string, now: Date): Date | null {
 	return date;
 }
 
+/**
+ * The first occurrence of an "HH:MM" clock time strictly after `now` that leaves at least
+ * `minLeadHours` before it, or null if the clock time is invalid.
+ */
+export function sameDayReadyAt(hhmm: string, now: Date, minLeadHours: number): Date | null {
+	const date = readyAtFromClock(hhmm, now);
+	if (!date) return null;
+	const lead = Math.max(0, minLeadHours);
+	while ((date.getTime() - now.getTime()) / 3_600_000 < lead) date.setDate(date.getDate() + 1);
+	return date;
+}
+
 /** The next time dinner is plausible: 18:00 today, or tomorrow if that has passed. */
 export function defaultReadyAt(now = new Date()): Date {
 	const target = new Date(now);
@@ -421,8 +433,22 @@ export class DoughWorkbench {
 
 	/** Pick only a clock time: the date becomes its next occurrence. Invalid input changes nothing. */
 	setReadyClock(hhmm: string) {
-		const next = readyAtFromClock(hhmm, this.now);
+		const next = this.nextReadyAt(hhmm);
 		if (next) this.readyAtValue = toDatetimeLocal(next);
+	}
+
+	/** Same-day needs its minimum proof plus autolyse ahead; other styles take the next occurrence. */
+	private nextReadyAt(hhmm: string): Date | null {
+		const sameDay = this.styleId === 'same-day' ? findProofingStyle('same-day') : undefined;
+		return sameDay
+			? sameDayReadyAt(hhmm, this.now, sameDay.minHours + this.autolyseWindow)
+			: readyAtFromClock(hhmm, this.now);
+	}
+
+	setTimeMode(mode: TimeMode) {
+		this.timeMode = mode;
+		if (mode === 'deadline' && this.styleId === 'same-day')
+			this.setReadyClock(this.readyClockValue);
 	}
 
 	/** Autolyse rest in whole minutes; the plan itself keeps storing hours. */
@@ -442,8 +468,7 @@ export class DoughWorkbench {
 
 		// The date is implied for a same-day plan: keep the clock time, move to its next occurrence
 		if (id === 'same-day' && this.timeMode === 'deadline') {
-			const next = readyAtFromClock(this.readyClockValue, this.now);
-			if (next) this.readyAtValue = toDatetimeLocal(next);
+			this.setReadyClock(this.readyClockValue);
 		}
 
 		const window =

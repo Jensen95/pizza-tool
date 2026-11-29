@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
 	DoughWorkbench,
 	readyAtFromClock,
+	sameDayReadyAt,
 	toDatetimeLocal
 } from '$lib/stores/dough-workbench.svelte';
 import type { DoughPlannerState } from '$lib/utils/dough-planner';
@@ -23,6 +24,119 @@ describe('readyAtFromClock', () => {
 
 	test.each(['', 'abc'])('returns null for %j', (value) => {
 		expect(readyAtFromClock(value, NOW)).toBeNull();
+	});
+});
+
+describe('sameDayReadyAt', () => {
+	const AFTERNOON = new Date(2026, 5, 12, 16, 30, 0);
+
+	test('a clock time leaving less than the lead rolls to tomorrow', () => {
+		expect(sameDayReadyAt('18:00', AFTERNOON, 2)).toEqual(new Date(2026, 5, 13, 18, 0));
+	});
+
+	test('a clock time leaving enough lead stays today', () => {
+		expect(sameDayReadyAt('19:00', AFTERNOON, 2)).toEqual(new Date(2026, 5, 12, 19, 0));
+	});
+
+	test('exactly the lead counts as enough', () => {
+		expect(sameDayReadyAt('18:30', AFTERNOON, 2)).toEqual(new Date(2026, 5, 12, 18, 30));
+	});
+
+	test('a past clock time with no lead lands tomorrow', () => {
+		expect(sameDayReadyAt('16:00', AFTERNOON, 0)).toEqual(new Date(2026, 5, 13, 16, 0));
+	});
+
+	test.each(['', 'abc', '25:00', '10:61'])('returns null for %j', (value) => {
+		expect(sameDayReadyAt(value, AFTERNOON, 2)).toBeNull();
+	});
+});
+
+describe('same-day ready time with too little lead', () => {
+	const LATE = new Date(2026, 5, 12, 16, 30, 0);
+	let workbench: DoughWorkbench;
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(LATE);
+		workbench = new DoughWorkbench();
+		workbench.nowMs = LATE.getTime();
+		workbench.autolyseEnabled = false;
+		workbench.readyAtValue = '2026-06-13T18:00';
+		workbench.timeMode = 'deadline';
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	test('applyStyle same-day keeps tomorrow when today would leave under the minimum', () => {
+		workbench.applyStyle('same-day');
+		expect(workbench.readyAtValue).toBe('2026-06-13T18:00');
+	});
+
+	test('applyStyle same-day counts the autolyse window in the lead', () => {
+		const at = new Date(2026, 5, 12, 15, 30, 0);
+		vi.setSystemTime(at);
+		workbench.nowMs = at.getTime();
+		workbench.autolyseEnabled = true;
+		workbench.autolyseMinutes = 45;
+		workbench.readyAtValue = '2026-06-13T18:00';
+		workbench.applyStyle('same-day');
+		expect(workbench.readyAtValue).toBe('2026-06-13T18:00');
+	});
+
+	test('setReadyClock under same-day rolls a too-close time to tomorrow', () => {
+		workbench.styleId = 'same-day';
+		workbench.setReadyClock('18:00');
+		expect(workbench.readyAtValue).toBe('2026-06-13T18:00');
+		workbench.setReadyClock('19:00');
+		expect(workbench.readyAtValue).toBe('2026-06-12T19:00');
+	});
+
+	test('setReadyClock under another style keeps the plain next occurrence', () => {
+		workbench.styleId = 'cold-overnight';
+		workbench.setReadyClock('18:00');
+		expect(workbench.readyAtValue).toBe('2026-06-12T18:00');
+	});
+});
+
+describe('setTimeMode', () => {
+	let workbench: DoughWorkbench;
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(NOW);
+		workbench = new DoughWorkbench();
+		workbench.nowMs = NOW.getTime();
+		workbench.autolyseEnabled = false;
+		workbench.readyAtValue = '2026-06-19T18:00';
+		workbench.timeMode = 'duration';
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	test('switching to deadline with same-day re-anchors a far-out ready time', () => {
+		workbench.styleId = 'same-day';
+		workbench.setTimeMode('deadline');
+		expect(workbench.timeMode).toBe('deadline');
+		expect(workbench.readyAtValue).toBe('2026-06-12T18:00');
+	});
+
+	test('switching to deadline with cold-overnight leaves the ready time', () => {
+		workbench.styleId = 'cold-overnight';
+		workbench.setTimeMode('deadline');
+		expect(workbench.timeMode).toBe('deadline');
+		expect(workbench.readyAtValue).toBe('2026-06-19T18:00');
+	});
+
+	test('switching to duration does not touch the ready time', () => {
+		workbench.styleId = 'same-day';
+		workbench.timeMode = 'deadline';
+		workbench.setTimeMode('duration');
+		expect(workbench.timeMode).toBe('duration');
+		expect(workbench.readyAtValue).toBe('2026-06-19T18:00');
 	});
 });
 
