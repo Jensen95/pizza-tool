@@ -129,13 +129,13 @@
 					<input
 						class="input"
 						type="number"
-						min="0.25"
-						max="6"
-						step="0.25"
-						bind:value={workbench.autolyseHours}
-						aria-label="Autolyse i timer"
+						min="15"
+						max="360"
+						step="15"
+						bind:value={workbench.autolyseMinutes}
+						aria-label="Autolyse i minutter"
 					/>
-					<span class="unit">timer</span>
+					<span class="unit">min</span>
 				</div>
 			</label>
 		{/if}
