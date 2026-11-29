@@ -68,6 +68,40 @@ function nonFlourFactorSum(input: Omit<SourdoughPlanInput, 'flourWeight'>): numb
 	);
 }
 
+type HydrationInput = Pick<
+	SourdoughPlanInput,
+	'hydrationPercentage' | 'starterPercentage' | 'starterHydrationPercentage'
+>;
+
+// Share of the starter that is flour, relative to the added flour
+function starterFlourFactor(input: HydrationInput): number {
+	return (input.starterPercentage / 100) * (1 / (1 + input.starterHydrationPercentage / 100));
+}
+
+/**
+ * Overall hydration of the whole dough: all water over all flour, the starter's
+ * flour included. The recipe hydration counts against the added flour only, so
+ * this is lower: overall = hydration / (1 + starterFlourFactor).
+ */
+export function sourdoughOverallHydration(input: HydrationInput): number {
+	return input.hydrationPercentage / (1 + starterFlourFactor(input));
+}
+
+/**
+ * Grams of water to add (positive) or remove (negative) from the plan to reach
+ * a target overall hydration, given the added flour weight.
+ */
+export function waterForOverallHydration(
+	flourWeight: number,
+	input: HydrationInput,
+	targetPercentage: number
+): number {
+	return (
+		(targetPercentage / 100) * flourWeight * (1 + starterFlourFactor(input)) -
+		(flourWeight * input.hydrationPercentage) / 100
+	);
+}
+
 /**
  * Derive the flour weight from a target total dough weight using the
  * beregner.org divisor: totalFlour = doughWeight / (1 + starterFlourFactor + …).
