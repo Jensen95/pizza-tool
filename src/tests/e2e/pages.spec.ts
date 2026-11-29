@@ -126,6 +126,18 @@ test.describe('Dough Planner Page', () => {
 		await expect(page.getByLabel('Timer til temperering')).toBeVisible();
 	});
 
+	test('autolyse is entered in minutes', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByLabel('Brug autolyse').check();
+
+		const minutes = page.getByLabel('Autolyse i minutter');
+		await expect(minutes).toBeVisible();
+		await expect(minutes).toHaveValue('45');
+		await expect(page.getByTestId('dough-form')).toContainText('min');
+	});
+
 	test('the temper explanation only shows for styles that use the fridge', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');
