@@ -92,6 +92,51 @@ test.describe('Dough Planner Page', () => {
 		await expect(page.getByRole('button', { name: 'Natten over, stuetemperatur' })).toBeVisible();
 	});
 
+	test('same day asks only for a clock time and hides empty fridge cells', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByRole('button', { name: 'Klar til' }).click();
+		await page.getByRole('button', { name: 'Samme dag' }).click();
+
+		await expect(
+			page.locator('input[type="time"][aria-label="Klokkeslæt dejen skal være klar"]')
+		).toBeVisible();
+		await expect(page.locator('input[type="datetime-local"]')).not.toBeVisible();
+
+		const readout = page.getByTestId('split-readout');
+		await expect(readout).not.toContainText('Køleskab');
+		await expect(readout).not.toContainText('Temperering');
+		await expect(readout).toContainText(/Start kl\./);
+	});
+
+	test('same day hides fridge and temper hours in duration mode', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByRole('button', { name: 'Jeg har timer' }).click();
+		await page.getByRole('button', { name: 'Samme dag' }).click();
+
+		await expect(page.getByLabel('Hævetid ved stuetemperatur i timer')).toBeVisible();
+		await expect(page.getByLabel('Timer i køleskab')).not.toBeVisible();
+		await expect(page.getByLabel('Timer til temperering')).not.toBeVisible();
+
+		await page.getByRole('button', { name: 'Kold, natten over' }).click();
+		await expect(page.getByLabel('Timer i køleskab')).toBeVisible();
+		await expect(page.getByLabel('Timer til temperering')).toBeVisible();
+	});
+
+	test('the temper explanation only shows for styles that use the fridge', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		const note = page.getByText(/^Tempereringen tælles med/);
+		await page.getByRole('button', { name: 'Samme dag' }).click();
+		await expect(note).not.toBeVisible();
+		await page.getByRole('button', { name: 'Kold, natten over' }).click();
+		await expect(note).toBeVisible();
+	});
+
 	test('should size the dough in balls', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');
