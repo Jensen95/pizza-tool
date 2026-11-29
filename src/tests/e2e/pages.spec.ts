@@ -198,6 +198,28 @@ test.describe('Dough Planner Page', () => {
 		await expect(derived).toHaveText(/Svarer til \d+ g mel|Svarer til [\d.]+ kg mel/);
 		await expect(derived).not.toHaveText(/\d+\.\d{2} g mel/);
 	});
+
+	test('should mark the chosen quick-pick size as pressed', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByRole('button', { name: 'Kugler' }).click();
+		const quickPicks = page.getByRole('group', { name: 'Hurtigvalg' });
+		await expect(quickPicks).toBeVisible();
+
+		await quickPicks.getByRole('button', { name: /^Medium/ }).click();
+
+		await expect(quickPicks.getByRole('button', { name: /^Medium/ })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		for (const name of [/^Lille/, /^Stor/, /^XL/, /^Boller\/brød/]) {
+			await expect(quickPicks.getByRole('button', { name })).toHaveAttribute(
+				'aria-pressed',
+				'false'
+			);
+		}
+	});
 });
 
 test.describe('Theme', () => {

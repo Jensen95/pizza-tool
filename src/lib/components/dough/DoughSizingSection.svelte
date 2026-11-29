@@ -65,13 +65,14 @@
 			</label>
 		</div>
 
-		<span class="hint">Hurtigvalg</span>
-		<div class="quick-picks">
+		<span class="hint" id="quick-picks-label">Hurtigvalg</span>
+		<div class="quick-picks" role="group" aria-labelledby="quick-picks-label">
 			{#each pizzaSizes.sizes as size (size.label)}
 				<button
 					type="button"
 					class="pick"
 					class:active={workbench.ballWeight === size.neapolitanGrams}
+					aria-pressed={workbench.ballWeight === size.neapolitanGrams}
 					onclick={() => (workbench.ballWeight = size.neapolitanGrams)}
 				>
 					{size.labelDa}
@@ -82,6 +83,7 @@
 				type="button"
 				class="pick"
 				class:active={workbench.ballWeight === 450}
+				aria-pressed={workbench.ballWeight === 450}
 				onclick={() => (workbench.ballWeight = 450)}
 			>
 				Boller/brød
@@ -215,7 +217,7 @@
 
 	.pick {
 		display: inline-flex;
-		align-items: baseline;
+		align-items: center;
 		gap: var(--spacing-xs);
 		min-height: 44px;
 		padding: 0 var(--spacing-sm);
