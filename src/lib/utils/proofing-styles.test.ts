@@ -19,6 +19,18 @@ describe('proofingStyles', () => {
 		}
 	});
 
+	test("a stated range in the description is the style's real range", () => {
+		for (const style of proofingStyles) {
+			const stated = style.descriptionDa.match(/(\d+)-(\d+) timer/);
+			if (stated) expect(stated[0]).toBe(`${style.minHours}-${style.maxHours} timer`);
+		}
+	});
+
+	test('the same-day description states its real range', () => {
+		const style = findProofingStyle('same-day')!;
+		expect(style.descriptionDa).toContain(`${style.minHours}-${style.maxHours}`);
+	});
+
 	test('the room-temperature styles never use the fridge', () => {
 		for (const id of ['same-day', 'overnight-room'] as const) {
 			const fit = fitStyle(id, 24);

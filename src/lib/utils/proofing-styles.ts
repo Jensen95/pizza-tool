@@ -49,7 +49,7 @@ export const proofingStyles: ProofingStyle[] = [
 	{
 		id: 'same-day',
 		nameDa: 'Samme dag',
-		descriptionDa: 'Alt ved stuetemperatur, klar på 4-8 timer.',
+		descriptionDa: 'Alt ved stuetemperatur, klar på 2-10 timer.',
 		usesFridge: false,
 		usesPredough: false,
 		minHours: 2,
