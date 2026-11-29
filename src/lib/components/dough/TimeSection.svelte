@@ -235,14 +235,19 @@
 				<input
 					class="input"
 					type="number"
-					min="0"
-					max="48"
+					min={workbench.style?.minHours ?? 0}
+					max={workbench.style?.maxHours ?? 48}
 					step="0.5"
 					bind:value={workbench.roomHours}
 					aria-label="Hævetid ved stuetemperatur i timer"
 				/>
 				<span class="unit">timer</span>
 			</div>
+			{#if workbench.style}
+				<p class="hint">
+					{workbench.style.nameDa}: {workbench.style.minHours}-{workbench.style.maxHours} timer.
+				</p>
+			{/if}
 		</label>
 	{:else}
 		<div class="grid-fields">
