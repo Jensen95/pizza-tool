@@ -51,6 +51,7 @@
 		workbench.timeMode === 'deadline' && workbench.styleId !== 'custom'
 	);
 	let readyAt = $derived(workbench.readyAt);
+	let sameDay = $derived(workbench.styleId === 'same-day');
 </script>
 
 <section class="section" aria-labelledby="time-heading">
@@ -79,15 +80,29 @@
 	</div>
 
 	{#if workbench.timeMode === 'deadline'}
-		<label class="field">
-			<span class="label">Dejen skal være klar</span>
-			<input
-				class="input"
-				type="datetime-local"
-				bind:value={workbench.readyAtValue}
-				aria-label="Tidspunkt dejen skal være klar"
-			/>
-		</label>
+		{#if sameDay}
+			<label class="field">
+				<span class="label">Klokkeslæt dejen skal være klar</span>
+				<input
+					class="input"
+					type="time"
+					value={workbench.readyClockValue}
+					onchange={(event) => workbench.setReadyClock(event.currentTarget.value)}
+					oninput={(event) => workbench.setReadyClock(event.currentTarget.value)}
+					aria-label="Klokkeslæt dejen skal være klar"
+				/>
+			</label>
+		{:else}
+			<label class="field">
+				<span class="label">Dejen skal være klar</span>
+				<input
+					class="input"
+					type="datetime-local"
+					bind:value={workbench.readyAtValue}
+					aria-label="Tidspunkt dejen skal være klar"
+				/>
+			</label>
+		{/if}
 
 		{#if readyAt}
 			<p class="hint">

@@ -62,6 +62,19 @@ export function fromDatetimeLocal(value: string): Date | null {
 	return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** The next local occurrence of an "HH:MM" clock time strictly after `now`, or null if invalid. */
+export function readyAtFromClock(hhmm: string, now: Date): Date | null {
+	const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+	if (!match) return null;
+	const hours = Number(match[1]);
+	const minutes = Number(match[2]);
+	if (hours > 23 || minutes > 59) return null;
+	const date = new Date(now);
+	date.setHours(hours, minutes, 0, 0);
+	if (date.getTime() <= now.getTime()) date.setDate(date.getDate() + 1);
+	return date;
+}
+
 /** The next time dinner is plausible: 18:00 today, or tomorrow if that has passed. */
 export function defaultReadyAt(now = new Date()): Date {
 	const target = new Date(now);
@@ -118,6 +131,9 @@ export class DoughWorkbench {
 
 	now = $derived(new Date(this.nowMs));
 	readyAt = $derived(fromDatetimeLocal(this.readyAtValue));
+
+	/** "HH:MM" of the ready time, for a plain time input; empty when there is none. */
+	readyClockValue = $derived(this.readyAt ? this.readyAtValue.slice(11, 16) : '');
 
 	availableHours = $derived(this.readyAt ? hoursUntil(this.readyAt, this.now) : 0);
 
@@ -392,11 +408,32 @@ export class DoughWorkbench {
 
 	style = $derived(findProofingStyle(this.styleId));
 
+	/** Pick only a clock time: the date becomes its next occurrence. Invalid input changes nothing. */
+	setReadyClock(hhmm: string) {
+		const next = readyAtFromClock(hhmm, this.now);
+		if (next) this.readyAtValue = toDatetimeLocal(next);
+	}
+
+	/** Autolyse rest in whole minutes; the plan itself keeps storing hours. */
+	get autolyseMinutes(): number {
+		return Math.round(this.autolyseHours * 60);
+	}
+
+	set autolyseMinutes(minutes: number) {
+		this.autolyseHours = minutes / 60;
+	}
+
 	/** Apply a style's split to the editable hour fields. */
 	applyStyle(id: ProofingStyleId) {
 		this.styleId = id;
 		const style = findProofingStyle(id);
 		if (!style) return;
+
+		// The date is implied for a same-day plan: keep the clock time, move to its next occurrence
+		if (id === 'same-day' && this.timeMode === 'deadline') {
+			const next = readyAtFromClock(this.readyClockValue, this.now);
+			if (next) this.readyAtValue = toDatetimeLocal(next);
+		}
 
 		const window =
 			this.timeMode === 'deadline' && this.availableHours > 0
