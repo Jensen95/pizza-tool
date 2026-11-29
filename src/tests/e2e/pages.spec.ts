@@ -65,6 +65,24 @@ test.describe('Dough Planner Page', () => {
 		await expect(page.getByTestId('dough-result')).toContainText('Resultat');
 	});
 
+	test('should only offer a target hydration for sourdough', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		const target = page.getByLabel('Mål for samlet hydration i procent');
+		const againstTarget = page.locator('.stat', { hasText: 'Mod mål' });
+
+		await page.getByRole('button', { name: 'Gær', exact: true }).click();
+		await page.getByRole('button', { name: 'Melvægt' }).click();
+		await expect(target).toBeHidden();
+		await expect(page.getByText('Mål for samlet hydration')).toBeHidden();
+		await expect(againstTarget).toBeHidden();
+
+		await page.getByRole('button', { name: 'Surdej', exact: true }).click();
+		await expect(target).toBeVisible();
+		await expect(againstTarget).toBeVisible();
+	});
+
 	test('should switch to planning from a deadline', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');
