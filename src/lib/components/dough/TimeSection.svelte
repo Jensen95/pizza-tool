@@ -7,7 +7,7 @@
 		TARGET_DOUGH_TEMPERATURE,
 		fermentationRateFactor
 	} from '$lib/utils/fermentation';
-	import { formatFullDate, formatHours } from '$lib/utils/format-plan';
+	import { formatClock, formatFullDate, formatHours } from '$lib/utils/format-plan';
 	import type { DoughWorkbench } from '$lib/stores/dough-workbench.svelte';
 
 	let { workbench }: { workbench: DoughWorkbench } = $props();
@@ -52,6 +52,9 @@
 	);
 	let readyAt = $derived(workbench.readyAt);
 	let sameDay = $derived(workbench.styleId === 'same-day');
+	let usesFridge = $derived(workbench.style?.usesFridge ?? true);
+	let startsAt = $derived(workbench.steps[0]?.startsAt ?? null);
+	let fridgeUsed = $derived(workbench.split.fridgeHours + workbench.split.temperHours > 0);
 </script>
 
 <section class="section" aria-labelledby="time-heading">
@@ -181,19 +184,31 @@
 	</div>
 
 	{#if deadlineDriven}
-		<div class="split-readout">
-			<div class="cell">
-				<span class="label">Stuehævning</span>
-				<strong>{formatHours(workbench.split.roomHours)}</strong>
-			</div>
-			<div class="cell">
-				<span class="label">Køleskab</span>
-				<strong>{formatHours(workbench.split.fridgeHours)}</strong>
-			</div>
-			<div class="cell">
-				<span class="label">Temperering</span>
-				<strong>{formatHours(workbench.split.temperHours)}</strong>
-			</div>
+		<div class="split-readout" data-testid="split-readout">
+			{#if startsAt}
+				<div class="cell">
+					<span class="label">Start kl.</span>
+					<strong>{formatClock(startsAt)}</strong>
+				</div>
+			{/if}
+			{#if workbench.split.roomHours > 0}
+				<div class="cell">
+					<span class="label">Stuehævning</span>
+					<strong>{formatHours(workbench.split.roomHours)}</strong>
+				</div>
+			{/if}
+			{#if workbench.split.fridgeHours > 0}
+				<div class="cell">
+					<span class="label">Køleskab</span>
+					<strong>{formatHours(workbench.split.fridgeHours)}</strong>
+				</div>
+			{/if}
+			{#if workbench.split.temperHours > 0}
+				<div class="cell">
+					<span class="label">Temperering</span>
+					<strong>{formatHours(workbench.split.temperHours)}</strong>
+				</div>
+			{/if}
 			{#if workbench.split.predoughHours > 0}
 				<div class="cell">
 					<span class="label">Fordej</span>
@@ -213,6 +228,22 @@
 				eller vælg en længere hævestil.
 			</p>
 		{/if}
+	{:else if workbench.timeMode === 'duration' && !usesFridge}
+		<label class="field">
+			<span class="label">Hævetid ved stuetemperatur</span>
+			<div class="with-unit">
+				<input
+					class="input"
+					type="number"
+					min="0"
+					max="48"
+					step="0.5"
+					bind:value={workbench.roomHours}
+					aria-label="Hævetid ved stuetemperatur i timer"
+				/>
+				<span class="unit">timer</span>
+			</div>
+		</label>
 	{:else}
 		<div class="grid-fields">
 			<label class="field">
@@ -377,10 +408,12 @@
 		</p>
 	</label>
 
-	<p class="hint">
-		Tempereringen tælles med efter hvor hurtigt dejen faktisk bliver varm igen, og en varm dej hæver
-		videre, mens den køler ned i køleskabet. Begge dele er regnet ind i gærmængden.
-	</p>
+	{#if fridgeUsed}
+		<p class="hint">
+			Tempereringen tælles med efter hvor hurtigt dejen faktisk bliver varm igen, og en varm dej
+			hæver videre, mens den køler ned i køleskabet. Begge dele er regnet ind i gærmængden.
+		</p>
+	{/if}
 </section>
 
 <style>
