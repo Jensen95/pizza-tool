@@ -11,7 +11,12 @@ import {
 	type SizingMode
 } from '$lib/utils/dough-planner';
 import { convertYeastPercentage } from '$lib/utils/yeast';
-import { planSourdough, sourdoughFlourFromDoughWeight } from '$lib/utils/sourdough';
+import {
+	planSourdough,
+	sourdoughFlourFromDoughWeight,
+	sourdoughOverallHydration,
+	waterForOverallHydration
+} from '$lib/utils/sourdough';
 import {
 	createPredoughConfig,
 	fitPredoughWindow,
@@ -345,13 +350,24 @@ export class DoughWorkbench {
 
 	totalDoughWeight = $derived(this.yeastPlan?.totalWeight ?? this.sourdoughPlan?.totalWeight ?? 0);
 
-	/** Water needed to reach the target hydration, compared with the plan's water. */
+	/** Overall hydration with the starter's flour counted in; sourdough only. */
+	overallHydration = $derived(
+		this.leavening === 'sourdough'
+			? Math.round(sourdoughOverallHydration(this.sourdoughPartial) * 10) / 10
+			: null
+	);
+
+	/** Water needed to reach the target overall hydration; sourdough only. */
 	hydrationDelta = $derived(
-		Math.round(
-			((this.targetHydrationPercentage - this.hydrationPercentage) / 100) *
-				this.resolvedFlourWeight *
-				10
-		) / 10
+		this.leavening === 'sourdough'
+			? Math.round(
+					waterForOverallHydration(
+						this.resolvedFlourWeight,
+						this.sourdoughPartial,
+						this.targetHydrationPercentage
+					) * 10
+				) / 10
+			: null
 	);
 
 	phases = $derived(
@@ -464,7 +480,16 @@ export class DoughWorkbench {
 		this.name = name;
 		this.leavening = state.leavening ?? 'yeast';
 		this.hydrationPercentage = state.hydrationPercentage;
-		this.targetHydrationPercentage = state.hydrationPercentage;
+		this.targetHydrationPercentage =
+			this.leavening === 'sourdough'
+				? Math.round(
+						sourdoughOverallHydration({
+							hydrationPercentage: state.hydrationPercentage,
+							starterPercentage: state.starterPercentage ?? 20,
+							starterHydrationPercentage: state.starterHydrationPercentage ?? 100
+						}) * 10
+					) / 10
+				: state.hydrationPercentage;
 		this.saltPercentage = state.saltPercentage;
 		this.oilPercentage = state.oilPercentage ?? 0;
 		this.sugarPercentage = state.sugarPercentage ?? 0;

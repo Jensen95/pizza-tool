@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 import {
 	estimateSourdoughSchedule,
 	planSourdough,
-	sourdoughFlourFromDoughWeight
+	sourdoughFlourFromDoughWeight,
+	sourdoughOverallHydration,
+	waterForOverallHydration
 } from '$lib/utils/sourdough';
 import type { SourdoughPlanInput } from '$lib/utils/sourdough';
 
@@ -141,5 +143,48 @@ describe('flour blends', () => {
 			})
 		);
 		expect(plan!.warnings).not.toContain('flour-blend-off');
+	});
+});
+
+describe('sourdoughOverallHydration', () => {
+	test('counts the starter flour that comes on top of the added flour', () => {
+		// sff = 0.20 × 1/(1+1) = 0.1, so 70 / 1.1
+		const overall = sourdoughOverallHydration({
+			hydrationPercentage: 70,
+			starterPercentage: 20,
+			starterHydrationPercentage: 100
+		});
+		expect(overall).toBeCloseTo(63.64, 2);
+	});
+
+	test('equals the recipe hydration when there is no starter', () => {
+		const overall = sourdoughOverallHydration({
+			hydrationPercentage: 70,
+			starterPercentage: 0,
+			starterHydrationPercentage: 100
+		});
+		expect(overall).toBeCloseTo(70, 2);
+	});
+});
+
+describe('waterForOverallHydration', () => {
+	const input = {
+		hydrationPercentage: 70,
+		starterPercentage: 20,
+		starterHydrationPercentage: 100
+	};
+
+	test('gives the extra water needed to reach the target', () => {
+		// 0.70 × 1000 × 1.1 − 1000 × 0.70 = 70 g
+		expect(waterForOverallHydration(1000, input, 70)).toBeCloseTo(70, 2);
+	});
+
+	test('is zero when the dough already sits on the target', () => {
+		const overall = sourdoughOverallHydration(input);
+		expect(waterForOverallHydration(1000, input, overall)).toBeCloseTo(0, 2);
+	});
+
+	test('is negative when the dough is wetter than the target', () => {
+		expect(waterForOverallHydration(1000, input, 60)).toBeLessThan(0);
 	});
 });
