@@ -145,6 +145,20 @@ test.describe('Dough Planner Page', () => {
 		await expect(page.getByLabel('Timer til temperering')).toBeVisible();
 	});
 
+	test('same day then a deadline shows no leftover notice', async ({ page }) => {
+		// The default ready time is 18:00: pin noon so the 6 h window fits same-day's 2-10 h
+		await page.clock.setFixedTime(new Date('2026-06-12T12:00:00'));
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByRole('button', { name: 'Jeg har timer' }).click();
+		await page.getByRole('button', { name: 'Samme dag' }).click();
+		await page.getByRole('button', { name: 'Klar til' }).click();
+
+		await expect(page.getByTestId('split-readout')).toBeVisible();
+		await expect(page.getByText('bliver ikke brugt')).toHaveCount(0);
+	});
+
 	test('autolyse is entered in minutes', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');

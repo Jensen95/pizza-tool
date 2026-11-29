@@ -66,7 +66,7 @@
 				class="seg"
 				class:active={workbench.timeMode === 'duration'}
 				aria-pressed={workbench.timeMode === 'duration'}
-				onclick={() => (workbench.timeMode = 'duration')}
+				onclick={() => workbench.setTimeMode('duration')}
 			>
 				Jeg har timer
 			</button>
@@ -75,7 +75,7 @@
 				class="seg"
 				class:active={workbench.timeMode === 'deadline'}
 				aria-pressed={workbench.timeMode === 'deadline'}
-				onclick={() => (workbench.timeMode = 'deadline')}
+				onclick={() => workbench.setTimeMode('deadline')}
 			>
 				Klar til
 			</button>
