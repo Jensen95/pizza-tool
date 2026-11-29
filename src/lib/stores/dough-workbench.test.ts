@@ -235,6 +235,14 @@ describe('autolyse in minutes', () => {
 	});
 });
 
+describe('clearing the autolyse field', () => {
+	test.each([null, Number.NaN, undefined])('%s leaves autolyseHours unchanged', (value) => {
+		const workbench = new DoughWorkbench();
+		workbench.autolyseMinutes = value as unknown as number;
+		expect(workbench.autolyseHours).toBe(0.75);
+	});
+});
+
 function sourdoughBench() {
 	const bench = new DoughWorkbench();
 	bench.leavening = 'sourdough';
