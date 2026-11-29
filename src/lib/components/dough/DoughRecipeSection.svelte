@@ -2,7 +2,6 @@
 	import type { FlourCategory, YeastInfo } from '$lib/models';
 	import { flourTypeLabels } from '$lib/models';
 	import { seedTypes, yeastInfo } from '$lib/data/reference';
-	import { formatWeight } from '$lib/utils/baker-percentage';
 	import { flourBlendSum, type DoughIngredientRow } from '$lib/utils/dough-ingredients';
 	import type { DoughWorkbench } from '$lib/stores/dough-workbench.svelte';
 
@@ -35,7 +34,7 @@
 				class="seg"
 				class:active={workbench.leavening === 'yeast'}
 				aria-pressed={workbench.leavening === 'yeast'}
-				onclick={() => (workbench.leavening = 'yeast')}
+				onclick={() => workbench.setLeavening('yeast')}
 			>
 				Gær
 			</button>
@@ -44,7 +43,7 @@
 				class="seg"
 				class:active={workbench.leavening === 'sourdough'}
 				aria-pressed={workbench.leavening === 'sourdough'}
-				onclick={() => (workbench.leavening = 'sourdough')}
+				onclick={() => workbench.setLeavening('sourdough')}
 			>
 				Surdej
 			</button>
@@ -154,9 +153,9 @@
 					{#if workbench.hydrationDelta === 0}
 						Du er på målet.
 					{:else if workbench.hydrationDelta > 0}
-						{formatWeight(workbench.hydrationDelta)} vand mere for at nå målet.
+						{Math.round(workbench.hydrationDelta)} g vand mere for at nå målet.
 					{:else}
-						{formatWeight(Math.abs(workbench.hydrationDelta))} vand for meget ift. målet.
+						{Math.round(Math.abs(workbench.hydrationDelta))} g vand for meget ift. målet.
 					{/if}
 				</p>
 			</label>

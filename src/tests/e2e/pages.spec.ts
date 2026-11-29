@@ -83,6 +83,16 @@ test.describe('Dough Planner Page', () => {
 		await expect(againstTarget).toBeVisible();
 	});
 
+	test('a fresh switch to sourdough reads on target', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByRole('button', { name: 'Surdej', exact: true }).click();
+		await expect(page.locator('.hint', { hasText: 'Samlet hydration er' })).toContainText(
+			'Du er på målet'
+		);
+	});
+
 	test('should switch to planning from a deadline', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');
