@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { yeastInfo } from '$lib/data/reference';
 	import { formatWeight } from '$lib/utils/baker-percentage';
-	import { convertYeastPercentage } from '$lib/utils/yeast';
+	import { yeastEquivalents } from '$lib/utils/yeast';
 	import { formatClock, formatHours, warningLabels } from '$lib/utils/format-plan';
 	import { strengthLevelLabels } from '$lib/utils/dough-strength';
 	import type { DoughPlanWarning } from '$lib/utils/dough-planner';
@@ -41,8 +41,8 @@
 	let strength = $derived(workbench.strength);
 	let cooling = $derived(workbench.cooling);
 
-	let freshEquivalent = $derived(
-		plan ? convertYeastPercentage(plan.idyPercentage, 'instant', 'fresh') : 0
+	let yeastAlternatives = $derived(
+		plan ? yeastEquivalents(plan.yeastWeight, workbench.yeastType) : []
 	);
 
 	/** Yeast sits at fractions of a percent, so one decimal would round it to nothing. */
@@ -62,9 +62,13 @@
 				<span class="value-unit">g</span>
 				<span class="badge badge-primary">{plan.yeastPercentage.toFixed(3)} %</span>
 			</p>
-			<p class="muted">
-				Svarer til {plan.idyPercentage.toFixed(3)} % instant gær ({freshEquivalent.toFixed(3)} % frisk)
-			</p>
+			{#if yeastAlternatives.length > 0}
+				<p class="muted">
+					Svarer til {yeastAlternatives
+						.map((alt) => `${formatWeight(alt.weight)} ${alt.nameDa.toLowerCase()}`)
+						.join(' · ')}
+				</p>
+			{/if}
 			{#if plan.predough}
 				<p class="muted split-note">
 					Heraf {plan.predoughYeastWeight} g i {plan.predough.nameDa.toLowerCase()} og

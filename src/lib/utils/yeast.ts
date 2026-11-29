@@ -27,6 +27,24 @@ export function convertYeastPercentage(
 	return Math.round(converted * 1000) / 1000;
 }
 
+export function yeastEquivalents(
+	weight: number,
+	from: YeastInfo['type']
+): { type: YeastInfo['type']; nameDa: string; weight: number }[] {
+	if (weight <= 0) return [];
+
+	const fromFactor = getConversionFactor(from);
+	const others = yeastInfo
+		.filter((info) => info.type !== from)
+		.map((info) => ({
+			type: info.type,
+			nameDa: info.nameDa,
+			weight: Math.round(((weight * info.conversionFactor) / fromFactor) * 100) / 100
+		}));
+
+	return [...others.filter((o) => o.type === 'fresh'), ...others.filter((o) => o.type !== 'fresh')];
+}
+
 export function getRecipeYeastType(recipe: Recipe): YeastInfo['type'] {
 	const allIngredients = getAllIngredients(recipe);
 	const yeastIngredients = allIngredients.filter((ing) => ing.type === 'yeast');
