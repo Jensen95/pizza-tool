@@ -238,6 +238,16 @@ export interface PhaseOptions {
 }
 
 /**
+ * A room-only plan shapes its balls before the end, so they get a share of the
+ * room time to proof on their own. Below two hours there is nothing to split.
+ */
+function splitBallProof(roomHours: number): { bulkHours: number; ballProofHours: number } {
+	if (roomHours < 2) return { bulkHours: roomHours, ballProofHours: 0 };
+	const ballProofHours = round(clamp(roomHours * 0.3, 1, 4), 0.5);
+	return { bulkHours: roomHours - ballProofHours, ballProofHours };
+}
+
+/**
  * Turn a split into the phases of an actual bake, including the zero-length
  * markers (mix, shape, bake) that give the timeline its landmarks.
  */
@@ -293,12 +303,17 @@ export function buildPhases(split: ProofingSplit, options: PhaseOptions = {}): P
 		phases.push({ id: 'mix', kind: 'mix', labelDa: `Ælt dejen${heldBack}`, hours: 0 });
 	}
 
+	const roomOnly = split.fridgeHours === 0 && split.temperHours === 0;
+	const { bulkHours, ballProofHours } = roomOnly
+		? splitBallProof(split.roomHours)
+		: { bulkHours: split.roomHours, ballProofHours: 0 };
+
 	if (split.roomHours > 0) {
 		phases.push({
 			id: 'room',
 			kind: 'room',
 			labelDa: 'Bulkhævning ved stuetemperatur',
-			hours: split.roomHours
+			hours: bulkHours
 		});
 	}
 
@@ -321,6 +336,14 @@ export function buildPhases(split: ProofingSplit, options: PhaseOptions = {}): P
 		});
 	} else if (split.fridgeHours === 0) {
 		phases.push({ id: 'shape', kind: 'shape', labelDa: 'Form kugler', hours: 0 });
+		if (ballProofHours > 0) {
+			phases.push({
+				id: 'ball-proof',
+				kind: 'temper',
+				labelDa: 'Kuglerne hæver på bordet',
+				hours: ballProofHours
+			});
+		}
 	}
 
 	phases.push({ id: 'bake', kind: 'bake', labelDa: 'Bag', hours: 0 });
