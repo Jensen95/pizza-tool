@@ -106,7 +106,7 @@
 			</div>
 			<div class="stat">
 				<span class="label">Mel</span>
-				<strong>{formatWeight(workbench.resolvedFlourWeight)}</strong>
+				<strong>{formatWeight(Math.round(workbench.resolvedFlourWeight))}</strong>
 			</div>
 			{#if perBall > 0}
 				<div class="stat">

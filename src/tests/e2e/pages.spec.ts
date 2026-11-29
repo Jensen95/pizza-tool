@@ -183,6 +183,21 @@ test.describe('Dough Planner Page', () => {
 		await expect(panel).toContainText('Tilbageholdt vand');
 		await expect(panel).toContainText('det tilbageholdte vand til sidst');
 	});
+
+	test('should show the flour weight as a whole number of grams', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByRole('button', { name: 'Kugler' }).click();
+		await page.getByLabel('Antal kugler').fill('6');
+		await page.getByLabel('Vægt pr. kugle i gram').fill('285');
+		await page.getByLabel('Hydration i procent').fill('75');
+
+		const sizing = page.getByRole('region', { name: 'Hvor meget' });
+		const derived = sizing.getByText(/Svarer til/);
+		await expect(derived).toHaveText(/Svarer til \d+ g mel|Svarer til [\d.]+ kg mel/);
+		await expect(derived).not.toHaveText(/\d+\.\d{2} g mel/);
+	});
 });
 
 test.describe('Theme', () => {

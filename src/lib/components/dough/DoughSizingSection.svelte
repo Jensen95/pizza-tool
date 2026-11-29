@@ -124,7 +124,7 @@
 
 	{#if workbench.sizingMode !== 'flour'}
 		<p class="derived">
-			Svarer til <strong>{formatWeight(workbench.resolvedFlourWeight)}</strong> mel
+			Svarer til <strong>{formatWeight(Math.round(workbench.resolvedFlourWeight))}</strong> mel
 		</p>
 	{:else}
 		<p class="derived">
