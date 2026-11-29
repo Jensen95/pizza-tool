@@ -161,6 +161,19 @@ test.describe('Dough Planner Page', () => {
 		await expect(reason).toBeVisible();
 	});
 
+	test('should show the weight of fresh yeast instead of repeating instant yeast', async ({
+		page
+	}) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		await page.getByLabel('Gærtype').selectOption({ label: 'Instant gær' });
+
+		const card = page.getByTestId('dough-result').locator('.highlight').first();
+		await expect(card).toContainText(/Svarer til [\d.,]+ g frisk gær/);
+		await expect(card).not.toContainText('% instant gær');
+	});
+
 	test('should put held-back water on the timeline', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');
