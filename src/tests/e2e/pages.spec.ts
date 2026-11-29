@@ -93,6 +93,15 @@ test.describe('Dough Planner Page', () => {
 		);
 	});
 
+	test('shows the ball weight in whole grams in ball mode', async ({ page }) => {
+		await page.goto('/dough');
+		await page.waitForLoadState('networkidle');
+
+		const perBall = page.getByTestId('dough-result').locator('.stat', { hasText: 'Pr. kugle' });
+		await expect(perBall).toBeVisible();
+		await expect(perBall).not.toHaveText(/\d+\.\d{2} g/);
+	});
+
 	test('should switch to planning from a deadline', async ({ page }) => {
 		await page.goto('/dough');
 		await page.waitForLoadState('networkidle');

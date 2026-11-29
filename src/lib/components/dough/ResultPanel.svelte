@@ -116,7 +116,7 @@
 			{#if perBall > 0}
 				<div class="stat">
 					<span class="label">Pr. kugle</span>
-					<strong>{formatWeight(perBall)}</strong>
+					<strong>{formatWeight(Math.round(perBall))}</strong>
 				</div>
 			{:else if workbench.hydrationDelta !== null}
 				<div class="stat">
