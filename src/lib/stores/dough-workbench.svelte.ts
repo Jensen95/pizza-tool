@@ -374,17 +374,28 @@ export class DoughWorkbench {
 	);
 
 	/** Water needed to reach the target overall hydration; sourdough only. */
-	hydrationDelta = $derived(
-		this.leavening === 'sourdough'
-			? Math.round(
-					waterForOverallHydration(
-						this.resolvedFlourWeight,
-						this.sourdoughPartial,
-						this.targetHydrationPercentage
-					) * 10
-				) / 10
-			: null
-	);
+	hydrationDelta = $derived.by(() => {
+		if (this.leavening !== 'sourdough') return null;
+		// A target seeded from the displayed (rounded) figure is on target by definition.
+		if (this.overallHydration !== null && this.targetHydrationPercentage === this.overallHydration)
+			return 0;
+		const water = Math.round(
+			waterForOverallHydration(
+				this.resolvedFlourWeight,
+				this.sourdoughPartial,
+				this.targetHydrationPercentage
+			)
+		);
+		return Math.abs(water) < 1 ? 0 : water;
+	});
+
+	/** Switch leavening; going to sourdough seeds the target from the current hydration. */
+	setLeavening(kind: LeaveningType) {
+		this.leavening = kind;
+		if (kind === 'sourdough' && this.overallHydration !== null) {
+			this.targetHydrationPercentage = this.overallHydration;
+		}
+	}
 
 	phases = $derived(
 		buildPhases(this.split, {

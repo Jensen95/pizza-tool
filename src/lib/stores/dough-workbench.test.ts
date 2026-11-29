@@ -154,6 +154,7 @@ describe('DoughWorkbench target hydration', () => {
 		const bench = sourdoughBench();
 		bench.targetHydrationPercentage = 60;
 		expect(bench.hydrationDelta).toBeLessThan(0);
+		expect(Number.isInteger(bench.hydrationDelta)).toBe(true);
 	});
 
 	test('a freshly loaded sourdough plan reads on target', () => {
@@ -174,7 +175,54 @@ describe('DoughWorkbench target hydration', () => {
 		};
 		bench.load(state, 'Surdej');
 		expect(bench.targetHydrationPercentage).toBe(63.6);
-		expect(bench.hydrationDelta).toBeCloseTo(0, 0);
-		expect(Math.abs(bench.hydrationDelta ?? 99)).toBeLessThan(0.5);
+		expect(bench.hydrationDelta).toBe(0);
+	});
+
+	test.each([1000, 5000])(
+		'a loaded sourdough plan at %i g flour reads exactly on target',
+		(flour) => {
+			const bench = new DoughWorkbench();
+			bench.load(
+				{
+					flourWeight: flour,
+					hydrationPercentage: 70,
+					saltPercentage: 2,
+					oilPercentage: 0,
+					sugarPercentage: 0,
+					yeastType: 'instant',
+					roomHours: 4,
+					fridgeHours: 0,
+					leavening: 'sourdough',
+					starterPercentage: 20,
+					starterHydrationPercentage: 100,
+					sizing: {
+						mode: 'flour',
+						flourWeight: flour,
+						doughWeight: 0,
+						ballCount: 6,
+						ballWeight: 260
+					}
+				},
+				'Surdej'
+			);
+			expect(bench.hydrationDelta).toBe(0);
+		}
+	);
+
+	test('switching to sourdough seeds the target from the overall hydration', () => {
+		const bench = new DoughWorkbench();
+		bench.setLeavening('sourdough');
+		expect(bench.leavening).toBe('sourdough');
+		expect(bench.overallHydration).not.toBeNull();
+		expect(bench.targetHydrationPercentage).toBeCloseTo(bench.overallHydration ?? -1, 5);
+		expect(bench.hydrationDelta).toBe(0);
+	});
+
+	test('switching to yeast only sets the leavening', () => {
+		const bench = new DoughWorkbench();
+		bench.setLeavening('sourdough');
+		bench.setLeavening('yeast');
+		expect(bench.leavening).toBe('yeast');
+		expect(bench.hydrationDelta).toBeNull();
 	});
 });
