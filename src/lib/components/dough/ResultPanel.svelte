@@ -98,7 +98,12 @@
 		<div class="stats">
 			<div class="stat">
 				<span class="label">Hydration</span>
-				<strong>{workbench.hydrationPercentage.toFixed(1)} %</strong>
+				{#if workbench.overallHydration !== null}
+					<strong>{workbench.overallHydration.toFixed(1)} %</strong>
+					<small>{workbench.hydrationPercentage} % af tilsat mel</small>
+				{:else}
+					<strong>{workbench.hydrationPercentage.toFixed(1)} %</strong>
+				{/if}
 			</div>
 			<div class="stat">
 				<span class="label">Samlet dej</span>
@@ -113,7 +118,7 @@
 					<span class="label">Pr. kugle</span>
 					<strong>{formatWeight(perBall)}</strong>
 				</div>
-			{:else}
+			{:else if workbench.hydrationDelta !== null}
 				<div class="stat">
 					<span class="label">Mod mål {workbench.targetHydrationPercentage} %</span>
 					<strong>
@@ -329,6 +334,11 @@
 
 	.stat strong {
 		font-variant-numeric: tabular-nums;
+	}
+
+	.stat small {
+		color: var(--color-text-secondary);
+		font-size: var(--font-size-xs);
 	}
 
 	.table-wrap {

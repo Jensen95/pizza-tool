@@ -134,30 +134,33 @@
 			</label>
 		{/if}
 
-		<label class="field">
-			<span class="label">Mål-hydration</span>
-			<div class="with-unit">
-				<input
-					class="input"
-					type="number"
-					min="0"
-					max="120"
-					step="0.5"
-					bind:value={workbench.targetHydrationPercentage}
-					aria-label="Mål-hydration i procent"
-				/>
-				<span class="unit">%</span>
-			</div>
-			<p class="hint">
-				{#if workbench.hydrationDelta === 0}
-					Du er på målet.
-				{:else if workbench.hydrationDelta > 0}
-					{formatWeight(workbench.hydrationDelta)} vand mere for at nå målet.
-				{:else}
-					{formatWeight(Math.abs(workbench.hydrationDelta))} vand for meget ift. målet.
-				{/if}
-			</p>
-		</label>
+		{#if workbench.leavening === 'sourdough' && workbench.hydrationDelta !== null}
+			<label class="field wide">
+				<span class="label">Mål for samlet hydration</span>
+				<div class="with-unit">
+					<input
+						class="input"
+						type="number"
+						min="0"
+						max="120"
+						step="0.5"
+						bind:value={workbench.targetHydrationPercentage}
+						aria-label="Mål for samlet hydration i procent"
+					/>
+					<span class="unit">%</span>
+				</div>
+				<p class="hint">
+					Samlet hydration er {workbench.overallHydration?.toFixed(1)} % med surdejens mel.
+					{#if workbench.hydrationDelta === 0}
+						Du er på målet.
+					{:else if workbench.hydrationDelta > 0}
+						{formatWeight(workbench.hydrationDelta)} vand mere for at nå målet.
+					{:else}
+						{formatWeight(Math.abs(workbench.hydrationDelta))} vand for meget ift. målet.
+					{/if}
+				</p>
+			</label>
+		{/if}
 	</div>
 
 	<div class="rows">
@@ -406,6 +409,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
+	}
+
+	/* Sourdough has four fields before this one; let it span the row */
+	.field.wide {
+		grid-column: 1 / -1;
 	}
 
 	.with-unit {
