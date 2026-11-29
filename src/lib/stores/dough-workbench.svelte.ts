@@ -457,6 +457,8 @@ export class DoughWorkbench {
 	}
 
 	set autolyseMinutes(minutes: number) {
+		// A cleared number input binds null/NaN: keep the rest rather than zeroing it
+		if (typeof minutes !== 'number' || !Number.isFinite(minutes)) return;
 		this.autolyseHours = minutes / 60;
 	}
 
