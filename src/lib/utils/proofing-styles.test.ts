@@ -7,6 +7,7 @@ import {
 	hoursUntil,
 	proofingStyles,
 	scheduleBackwards,
+	scheduleForwards,
 	splitTotalHours
 } from '$lib/utils/proofing-styles';
 
@@ -101,15 +102,81 @@ describe('buildPhases', () => {
 		expect(kinds).toEqual(['mix', 'room', 'shape', 'fridge', 'temper', 'bake']);
 	});
 
-	test('a room-only plan still gets a shaping step', () => {
+	test('a room-only plan splits its room time into bulk and a ball proof', () => {
 		const phases = buildPhases({
 			predoughHours: 0,
 			autolyseHours: 0,
-			roomHours: 14,
+			roomHours: 8,
 			fridgeHours: 0,
 			temperHours: 0
 		});
-		expect(phases.map((phase) => phase.kind)).toEqual(['mix', 'room', 'shape', 'bake']);
+		expect(phases.map((phase) => phase.id)).toEqual(['mix', 'room', 'shape', 'ball-proof', 'bake']);
+		const byId = new Map(phases.map((phase) => [phase.id, phase]));
+		expect(byId.get('room')!.hours).toBe(5.5);
+		expect(byId.get('shape')!.hours).toBe(0);
+		expect(byId.get('ball-proof')).toEqual({
+			id: 'ball-proof',
+			kind: 'temper',
+			labelDa: 'Kuglerne hæver på bordet',
+			hours: 2.5
+		});
+	});
+
+	test('the ball proof is 30 % of the room time, between 1 and 4 hours, to the half hour', () => {
+		const proofFor = (roomHours: number) => {
+			const phases = buildPhases({
+				predoughHours: 0,
+				autolyseHours: 0,
+				roomHours,
+				fridgeHours: 0,
+				temperHours: 0
+			});
+			return {
+				room: phases.find((phase) => phase.id === 'room')!.hours,
+				proof: phases.find((phase) => phase.id === 'ball-proof')!.hours
+			};
+		};
+		expect(proofFor(14)).toEqual({ room: 10, proof: 4 });
+		expect(proofFor(30)).toEqual({ room: 26, proof: 4 });
+		// 3 x 0.3 = 0.9 clamps up to 1
+		expect(proofFor(3)).toEqual({ room: 2, proof: 1 });
+		expect(proofFor(2)).toEqual({ room: 1, proof: 1 });
+	});
+
+	test('splitting the room time leaves the total hours unchanged', () => {
+		for (const roomHours of [2, 3, 5.5, 8, 14, 30]) {
+			const phases = buildPhases({
+				predoughHours: 0,
+				autolyseHours: 0,
+				roomHours,
+				fridgeHours: 0,
+				temperHours: 0
+			});
+			expect(phases.reduce((sum, phase) => sum + phase.hours, 0)).toBeCloseTo(roomHours, 5);
+		}
+	});
+
+	test('a room-only plan under two hours keeps a plain shaping step', () => {
+		const phases = buildPhases({
+			predoughHours: 0,
+			autolyseHours: 0,
+			roomHours: 1.5,
+			fridgeHours: 0,
+			temperHours: 0
+		});
+		expect(phases.map((phase) => phase.id)).toEqual(['mix', 'room', 'shape', 'bake']);
+		expect(phases.find((phase) => phase.id === 'room')!.hours).toBe(1.5);
+	});
+
+	test('plans with a fridge or a temper get no ball proof', () => {
+		for (const split of [
+			{ roomHours: 8, fridgeHours: 12, temperHours: 0 },
+			{ roomHours: 8, fridgeHours: 0, temperHours: 2 },
+			{ roomHours: 3, fridgeHours: 24, temperHours: 3 }
+		]) {
+			const phases = buildPhases({ predoughHours: 0, autolyseHours: 0, ...split });
+			expect(phases.map((phase) => phase.id)).not.toContain('ball-proof');
+		}
 	});
 
 	test('a predough gets its own mixing step and window', () => {
@@ -136,6 +203,40 @@ describe('scheduleBackwards', () => {
 		});
 		const steps = scheduleBackwards(phases, readyAt);
 		expect(steps[steps.length - 1].startsAt.toISOString()).toBe(readyAt.toISOString());
+	});
+
+	test('a room-only plan ends its ball proof on the deadline', () => {
+		const phases = buildPhases({
+			predoughHours: 0,
+			autolyseHours: 0,
+			roomHours: 8,
+			fridgeHours: 0,
+			temperHours: 0
+		});
+		const steps = scheduleBackwards(phases, readyAt);
+		const byId = new Map(steps.map((step) => [step.id, step]));
+		expect(byId.get('ball-proof')!.endsAt.toISOString()).toBe(readyAt.toISOString());
+		expect(byId.get('bake')!.startsAt.toISOString()).toBe(readyAt.toISOString());
+		// Shaping happens when the bulk ends, 2.5 hours before the bake
+		expect(byId.get('shape')!.startsAt.toISOString()).toBe('2026-08-22T15:30:00.000Z');
+		expect(byId.get('ball-proof')!.canTimer).toBe(true);
+		// 8 hours of room time before an 18:00 bake
+		expect(steps[0].startsAt.toISOString()).toBe('2026-08-22T10:00:00.000Z');
+	});
+
+	test('a room-only plan runs forwards to the same times', () => {
+		const phases = buildPhases({
+			predoughHours: 0,
+			autolyseHours: 0,
+			roomHours: 8,
+			fridgeHours: 0,
+			temperHours: 0
+		});
+		const steps = scheduleForwards(phases, new Date('2026-08-22T10:00:00Z'));
+		const byId = new Map(steps.map((step) => [step.id, step]));
+		expect(byId.get('room')!.endsAt.toISOString()).toBe('2026-08-22T15:30:00.000Z');
+		expect(byId.get('ball-proof')!.startsAt.toISOString()).toBe('2026-08-22T15:30:00.000Z');
+		expect(byId.get('ball-proof')!.endsAt.toISOString()).toBe('2026-08-22T18:00:00.000Z');
 	});
 
 	test('works back to the moment mixing has to start', () => {
