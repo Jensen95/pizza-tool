@@ -54,7 +54,7 @@
 		"pixelmatch": "^7.2.0",
 		"prettier": "^3.10.1",
 		"prettier-plugin-svelte": "^4.1.1",
-		"sharp": "^0.35.5",
+		"sharp": "^0.35.6",
 		"svelte": "^5.60.2",
 		"svelte-check": "^4.7.9",
 		"typescript": "^6.0.3",
